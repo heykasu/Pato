@@ -15,6 +15,20 @@ type ScoopPackages struct {
 
 func main() {
 	var target string
+	if len(os.Args) >= 2 {
+
+		target = os.Args[1]
+
+	} else if len(os.Args) == 1 {
+
+		fmt.Println(`
+There is no package name!
+type: risuto <package>`)
+
+		return
+	}
+
+	makeScoopJson()
 
 	var p ScoopPackages
 	p.loadJsonData()
@@ -32,7 +46,7 @@ func (p *ScoopPackages) checkInstall(target string) {
 		}
 	}
 	if p.Apps[appIndex].Name != target {
-		fmt.Printf("You don't have %s installed\n in scoop", target)
+		fmt.Printf("You don't have %s installed in scoop\n", target)
 
 	}
 }
