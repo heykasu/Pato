@@ -121,8 +121,8 @@ func jsonDataPath(segments ...string) string {
 	home, err := os.UserHomeDir()
 	check(err)
 
-	err = os.MkdirAll(home+`\Risuto\data`, 0700)
-	segments = append([]string{home, "Risuto", "data"}, segments...)
+	err = os.MkdirAll(home+`\Pato\data`, 0700)
+	segments = append([]string{home, "Pato", "data"}, segments...)
 
 	return filepath.Join(segments...)
 }
