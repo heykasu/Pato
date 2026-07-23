@@ -87,7 +87,7 @@ func main() {
 	} else if len(os.Args) == 1 {
 		fmt.Println(`
 There is no package name!
-type: risuto <package>`)
+type: pato <package>`)
 
 		return
 	}
