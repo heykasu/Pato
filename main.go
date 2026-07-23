@@ -8,15 +8,78 @@ import (
 	"path/filepath"
 )
 
+// Package Manager Implementation structure
+// 1. main struct (example: ScoopPackages)
+// 2. function to create the file
+// 3. method loadJsonData/loadXmlData
+// 4. method checkInstall
+
 type ScoopPackages struct {
 	Apps []struct {
 		Name string `json:"Name"`
 	} `json:"apps"`
 }
 
-func main() {
-	makeScoopJson()
+func (p *ScoopPackages) loadJsonData() {
+	file, err := os.ReadFile(jsonDataPath("scoop.json"))
+	check(err)
+	err = json.Unmarshal(file, &p)
+	check(err)
+}
 
+func (p *ScoopPackages) checkInstall(target string) bool {
+	var appIndex int
+	for i := range p.Apps {
+		if p.Apps[i].Name == target {
+			fmt.Printf("You have %s installed in Scoop\n", p.Apps[i].Name)
+			appIndex = i
+			break
+
+		}
+	}
+	if p.Apps[appIndex].Name != target {
+		fmt.Printf("You don't have %s installed in Scoop\n\n", target)
+		return false
+
+	}
+	return true
+}
+
+type WingetPackages struct {
+	Sources []struct {
+		Packages []struct {
+			Id    string `json:"PackageIdentifier"`
+			Alias []string
+		} `json:"Packages"`
+	} `json:"Sources"`
+}
+
+func (p *WingetPackages) loadJsonData() {
+	file, err := os.ReadFile(jsonDataPath("winget.json"))
+	check(err)
+	err = json.Unmarshal(file, &p)
+	check(err)
+}
+
+func (p *WingetPackages) checkInstall(target string) bool {
+	var appIndex int
+	for i := range p.Sources[0].Packages {
+		if p.Sources[0].Packages[i].Id == target {
+			fmt.Printf("You have %s installed in WinGet\n", p.Sources[0].Packages[i].Id)
+			appIndex = i
+			break
+
+		}
+	}
+	if p.Sources[0].Packages[appIndex].Id != target {
+		fmt.Printf("You don't have %s installed in WinGet\n\n", target)
+		return false
+
+	}
+	return true
+}
+
+func main() {
 	var target string
 	if len(os.Args) >= 2 {
 		target = os.Args[1]
@@ -29,10 +92,29 @@ type: risuto <package>`)
 		return
 	}
 
-	var p ScoopPackages
-	p.loadJsonData()
-	p.checkInstall(target)
+	makeScoopJson()
+	var scoop ScoopPackages
+	scoop.loadJsonData()
+	if scoop.checkInstall(target) == true {
+		return
+	}
 
+	makeWingetJson()
+	var winget WingetPackages
+	winget.loadJsonData()
+	if winget.checkInstall(target) == true {
+		return
+	}
+
+}
+
+func contains(slice []string, value string) bool {
+	for _, item := range slice {
+		if item == value {
+			return true
+		}
+	}
+	return false
 }
 
 func jsonDataPath(segments ...string) string {
@@ -45,32 +127,10 @@ func jsonDataPath(segments ...string) string {
 	return filepath.Join(segments...)
 }
 
-func (p *ScoopPackages) checkInstall(target string) {
-	var appIndex int
-	for i := range p.Apps {
-		if p.Apps[i].Name == target {
-			fmt.Printf("You have %s installed in scoop\n", p.Apps[i].Name)
-			appIndex = i
-			break
-		}
-	}
-	if p.Apps[appIndex].Name != target {
-		fmt.Printf("You don't have %s installed in scoop\n", target)
-
-	}
-}
-
-func (p *ScoopPackages) loadJsonData() {
-	file, err := os.ReadFile(jsonDataPath("scoop.json"))
-	check(err)
-	err = json.Unmarshal(file, &p)
-	check(err)
-}
-
 func makeScoopJson() {
 	_, err := os.ReadFile(jsonDataPath("scoop.json"))
 	if err != nil {
-		fmt.Println("Creating scoop json...")
+		fmt.Println("Creating Scoop json file...")
 		cmd := exec.Command("cmd", "/C", "scoop export")
 
 		output, err := cmd.Output()
@@ -83,10 +143,16 @@ func makeScoopJson() {
 }
 
 func makeWingetJson() {
-	cmd := exec.Command("cmd", "/C", "winget export -o winget.json")
+	_, err := os.ReadFile(jsonDataPath("winget.json"))
+	if err != nil {
+		fmt.Println("Creating WinGet json file...")
+		cmd := exec.Command("cmd", "/C", "winget export -o "+jsonDataPath("winget.json"))
 
-	_, err := cmd.Output()
-	check(err)
+		_, err := cmd.Output()
+		check(err)
+	} else {
+		return
+	}
 }
 
 func makeChocolateyXml() {
