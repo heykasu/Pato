@@ -8,6 +8,12 @@ import (
 	"path/filepath"
 )
 
+const (
+	Red   = "\033[31m"
+	Green = "\033[32m"
+	Reset = "\033[0m"
+)
+
 // Package Manager Implementation structure
 // 1. main struct (example: ScoopPackages)
 // 2. function to create the file
@@ -79,19 +85,66 @@ func (p *WingetPackages) checkInstall(target string) bool {
 	return true
 }
 
+type commands struct {
+	name     string
+	function func(target string)
+}
+
 func main() {
-	var target string
-	if len(os.Args) >= 2 {
-		target = os.Args[1]
+	check := commands{
+		name:     "check",
+		function: checkPackages,
+	}
 
-	} else if len(os.Args) == 1 {
-		fmt.Println(`
-There is no package name!
-type: pato <package>`)
+	switch len(os.Args) {
+	case 1:
+		// show help
+		fmt.Printf(`
+ - A package manager frontend for windows -
 
+Usage: pato [command] [package]
+
+%sAvailable commands:%s
+----------------------------------------------------
+%scheck%s		See if a package is installed or not
+                    pato check [package]
+----------------------------------------------------
+`, Green, Reset, Green, Reset)
+		return
+
+	case 2:
+		// show package missing
+		fmt.Printf(`%sERROR package missing%s
+
+Usage: pato [command] [package]
+Type pato for more info
+`, Red, Reset)
+		return
+
+	case 3:
+		// enough arguments
+		currentCommand := os.Args[1]
+		target := os.Args[2]
+
+		analizeArgs(check, currentCommand, target)
+		return
+
+	default:
+		// too many arguments
+		fmt.Printf("%sERROR: too many arguments%s\n", Red, Reset)
+		fmt.Println("\nUsage: pato [command] [package]")
 		return
 	}
 
+}
+
+func analizeArgs(command commands, currentcommand string, target string) {
+	if currentcommand == command.name {
+		command.function(target)
+	}
+}
+
+func checkPackages(target string) {
 	makeScoopJson()
 	var scoop ScoopPackages
 	scoop.loadJsonData()
@@ -105,16 +158,6 @@ type: pato <package>`)
 	if winget.checkInstall(target) == true {
 		return
 	}
-
-}
-
-func contains(slice []string, value string) bool {
-	for _, item := range slice {
-		if item == value {
-			return true
-		}
-	}
-	return false
 }
 
 func jsonDataPath(segments ...string) string {
